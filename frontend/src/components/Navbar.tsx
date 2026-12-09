@@ -37,9 +37,6 @@ export function Navbar() {
           <span className="text-lg tracking-tight">
             Roam<span className="text-primary">Home</span>
           </span>
-          <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 sm:inline-block">
-            14+ Day Stays • ZA
-          </span>
         </Link>
 
         {/* Desktop navigation */}
