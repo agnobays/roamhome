@@ -1,8 +1,10 @@
 package app.roamhome.pricing;
 
+import app.roamhome.admin.PlatformSettingsService;
 import app.roamhome.common.DomainException;
 import app.roamhome.common.RoamHomeProperties;
 import app.roamhome.property.Property;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -25,9 +27,17 @@ public class PricingEngineService {
             "RoamHome membership fees are billed separately and are never included in accommodation rent totals.";
 
     private final RoamHomeProperties properties;
+    private final PlatformSettingsService settingsService;
 
     public PricingEngineService(RoamHomeProperties properties) {
+        this(properties, null);
+    }
+
+    @Autowired
+    public PricingEngineService(RoamHomeProperties properties,
+                                @Autowired(required = false) PlatformSettingsService settingsService) {
         this.properties = properties;
+        this.settingsService = settingsService;
     }
 
     public PriceBreakdown calculate(Property property, LocalDate checkIn, LocalDate checkOut) {
@@ -71,7 +81,9 @@ public class PricingEngineService {
                     "Unsupported pricing mode: " + mode);
         }
 
-        int feeBps = properties.pricing().defaultPlatformFeeBps();
+        int feeBps = settingsService != null
+                ? settingsService.getEffectivePlatformFeeBps()
+                : properties.pricing().defaultPlatformFeeBps();
         long platformFeeCents = BigDecimal.valueOf(accommodationCents)
                 .multiply(BigDecimal.valueOf(feeBps))
                 .divide(BigDecimal.valueOf(10_000), 0, RoundingMode.HALF_UP)

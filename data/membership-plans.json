@@ -1,0 +1,105 @@
+[
+  {
+    "id": "11111111-1111-1111-1111-111111111101",
+    "code": "TENANT_BASIC",
+    "audience": "TENANT",
+    "name": "Basic",
+    "monthlyPriceCents": 12000,
+    "currency": "ZAR",
+    "description": "Access verified 14+ day flexible homes across South Africa with a portable Trust Passport.",
+    "features": [
+      "Verified 14+ day listings across South Africa",
+      "Identity verification & RoamHome Trust Passport",
+      "Digital booking agreements & transparent breakdown",
+      "Standard member support"
+    ],
+    "active": true,
+    "indicativePricing": true
+  },
+  {
+    "id": "11111111-1111-1111-1111-111111111102",
+    "code": "TENANT_PLUS",
+    "audience": "TENANT",
+    "name": "Plus",
+    "monthlyPriceCents": 21000,
+    "currency": "ZAR",
+    "description": "Built for flexible young professionals and students moving between cities.",
+    "features": [
+      "Everything in Basic",
+      "Priority waitlist matching alerts",
+      "Faster verification & stay extension support",
+      "Downloadable Trust Passport rental history statements",
+      "Enhanced support"
+    ],
+    "active": true,
+    "indicativePricing": true
+  },
+  {
+    "id": "11111111-1111-1111-1111-111111111103",
+    "code": "TENANT_PREMIUM",
+    "audience": "TENANT",
+    "name": "Premium",
+    "monthlyPriceCents": 35000,
+    "currency": "ZAR",
+    "description": "Maximum mobility with priority assistance across the RoamHome network.",
+    "features": [
+      "Everything in Plus",
+      "Priority access to newly verified homes",
+      "Dedicated relocation & extension coordination",
+      "Priority Safety Centre & concierge support"
+    ],
+    "active": true,
+    "indicativePricing": true
+  },
+  {
+    "id": "22222222-2222-2222-2222-222222222201",
+    "code": "LANDLORD_STARTER",
+    "audience": "LANDLORD",
+    "name": "Starter",
+    "monthlyPriceCents": 0,
+    "currency": "ZAR",
+    "description": "List your verified property and attract quality 14+ day stays.",
+    "features": [
+      "Up to 2 verified properties",
+      "14+ day booking engine & availability calendar",
+      "Tenant Trust Passport review",
+      "Digital agreements & payout statements"
+    ],
+    "active": true,
+    "indicativePricing": true
+  },
+  {
+    "id": "22222222-2222-2222-2222-222222222202",
+    "code": "LANDLORD_PROFESSIONAL",
+    "audience": "LANDLORD",
+    "name": "Professional",
+    "monthlyPriceCents": 49000,
+    "currency": "ZAR",
+    "description": "Tools for active landlords and multi-unit hosts.",
+    "features": [
+      "Up to 10 verified properties",
+      "Rental target attainment analytics",
+      "Check-in/out condition reports & maintenance tracking",
+      "Priority verification & listing support"
+    ],
+    "active": true,
+    "indicativePricing": true
+  },
+  {
+    "id": "22222222-2222-2222-2222-222222222203",
+    "code": "LANDLORD_PORTFOLIO",
+    "audience": "LANDLORD",
+    "name": "Portfolio",
+    "monthlyPriceCents": 125000,
+    "currency": "ZAR",
+    "description": "Portfolio management for property managers and institutional hosts.",
+    "features": [
+      "Unlimited properties & team permissions",
+      "Dedicated portfolio analytics & statements",
+      "Custom payout reporting & SLA support",
+      "Physical safety inspection scheduling"
+    ],
+    "active": true,
+    "indicativePricing": true
+  }
+]

@@ -16,6 +16,7 @@ export function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [accountType, setAccountType] = useState<"TENANT" | "LANDLORD">("TENANT");
+  const [termsAccepted, setTermsAccepted] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,14 +30,16 @@ export function AuthPage() {
       const profile =
         mode === "login"
           ? await login(email, password)
-          : await register({ email, password, fullName, phoneNumber, accountType });
+          : await register({ email, password, fullName, phoneNumber, accountType, termsAccepted });
 
       if (redirect) {
         navigate(redirect);
       } else if (
-        profile.roles.includes("VERIFICATION_REVIEWER") ||
-        profile.roles.includes("ADMIN")
+        profile.roles.includes("ADMIN") ||
+        profile.roles.includes("SUPPORT_OPS")
       ) {
+        navigate("/admin");
+      } else if (profile.roles.includes("VERIFICATION_REVIEWER")) {
         navigate("/reviewer");
       } else if (profile.roles.includes("LANDLORD")) {
         navigate("/landlord");
@@ -164,6 +167,22 @@ export function AuthPage() {
             />
           </div>
 
+          {mode === "register" && (
+            <label className="flex cursor-pointer items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+              <input
+                required
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+              />
+              <span>
+                I accept the RoamHome Terms of Service, POPIA Privacy Notice, and Membership Terms
+                (all stays minimum 14 consecutive calendar days).
+              </span>
+            </label>
+          )}
+
           {error && (
             <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
               {error}
@@ -208,8 +227,15 @@ export function AuthPage() {
             </button>
             <button
               type="button"
-              onClick={() => fillDemo("admin@roamhome.app")}
+              onClick={() => fillDemo("ops@roamhome.app")}
               className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Demo Support Ops
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo("admin@roamhome.app")}
+              className="col-span-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Demo Admin
             </button>

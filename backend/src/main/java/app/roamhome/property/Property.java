@@ -211,4 +211,22 @@ public class Property {
         this.listingStatus = listingStatus;
         this.updatedAt = Instant.now();
     }
+
+    public void updateDetails(String title, String description, String amenitiesJson, String houseRules,
+                              PricingMode pricingMode, Long rate14DayCents, Long extraDayRateCents,
+                              Long perNightRateCents, Long monthlyTargetCents, Long cleaningFeeCents,
+                              Integer maxStayDays) {
+        if (title != null && !title.isBlank()) this.title = title.trim();
+        if (description != null && !description.isBlank()) this.description = description.trim();
+        if (amenitiesJson != null) this.amenitiesJson = amenitiesJson;
+        if (houseRules != null) this.houseRules = houseRules;
+        if (pricingMode != null) this.pricingMode = pricingMode;
+        if (rate14DayCents != null && rate14DayCents >= 10000) this.rate14DayCents = rate14DayCents;
+        if (extraDayRateCents != null) this.extraDayRateCents = extraDayRateCents;
+        if (perNightRateCents != null) this.perNightRateCents = perNightRateCents;
+        if (monthlyTargetCents != null) this.monthlyTargetCents = monthlyTargetCents;
+        if (cleaningFeeCents != null && cleaningFeeCents >= 0) this.cleaningFeeCents = cleaningFeeCents;
+        if (maxStayDays != null) this.maxStayDays = maxStayDays;
+        this.updatedAt = Instant.now();
+    }
 }

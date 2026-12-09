@@ -1,201 +1,385 @@
 package app.roamhome.common;
 
+import app.roamhome.booking.Booking;
+import app.roamhome.booking.BookingRepository;
+import app.roamhome.booking.BookingStatus;
 import app.roamhome.identity.UserAccount;
 import app.roamhome.identity.UserAccountRepository;
 import app.roamhome.identity.UserRole;
 import app.roamhome.membership.MembershipPlan;
 import app.roamhome.membership.MembershipPlanRepository;
+import app.roamhome.notification.AppNotification;
+import app.roamhome.notification.AppNotificationRepository;
+import app.roamhome.operations.Review;
+import app.roamhome.operations.ReviewRepository;
 import app.roamhome.pricing.PricingMode;
 import app.roamhome.property.Property;
+import app.roamhome.property.PropertyInspection;
+import app.roamhome.property.PropertyInspectionRepository;
 import app.roamhome.property.PropertyRepository;
+import app.roamhome.safety.SafetyCase;
+import app.roamhome.safety.SafetyCaseRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Seeds authentic South African demo accounts, membership plans, and verified listings
+ * Loads authentic South African seed datasets from the repository's real {@code data/} folder
  * when running under the zero-Docker "local" profile.
  */
 @Component
 @Profile("local")
 public class LocalSeedDataRunner implements CommandLineRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(LocalSeedDataRunner.class);
+
     private final UserAccountRepository userRepo;
     private final MembershipPlanRepository planRepo;
     private final PropertyRepository propertyRepo;
+    private final PropertyInspectionRepository inspectionRepo;
+    private final BookingRepository bookingRepo;
+    private final ReviewRepository reviewRepo;
+    private final SafetyCaseRepository safetyCaseRepo;
+    private final AppNotificationRepository notificationRepo;
+    private final AuditService auditService;
     private final PasswordEncoder passwordEncoder;
+    private final ObjectMapper objectMapper;
+    private final String configuredSeedDir;
 
     public LocalSeedDataRunner(UserAccountRepository userRepo,
                                MembershipPlanRepository planRepo,
                                PropertyRepository propertyRepo,
-                               PasswordEncoder passwordEncoder) {
+                               PropertyInspectionRepository inspectionRepo,
+                               BookingRepository bookingRepo,
+                               ReviewRepository reviewRepo,
+                               SafetyCaseRepository safetyCaseRepo,
+                               AppNotificationRepository notificationRepo,
+                               AuditService auditService,
+                               PasswordEncoder passwordEncoder,
+                               ObjectMapper objectMapper,
+                               @Value("${roamhome.data.seed-dir:}") String configuredSeedDir) {
         this.userRepo = userRepo;
         this.planRepo = planRepo;
         this.propertyRepo = propertyRepo;
+        this.inspectionRepo = inspectionRepo;
+        this.bookingRepo = bookingRepo;
+        this.reviewRepo = reviewRepo;
+        this.safetyCaseRepo = safetyCaseRepo;
+        this.notificationRepo = notificationRepo;
+        this.auditService = auditService;
         this.passwordEncoder = passwordEncoder;
+        this.objectMapper = objectMapper;
+        this.configuredSeedDir = configuredSeedDir;
     }
 
     @Override
-    public void run(String... args) {
+    public void run(String... args) throws Exception {
         if (userRepo.count() > 0) {
             return;
         }
 
+        Path dataDir = resolveDataDirectory();
+        log.info("Loading RoamHome South Africa real dataset from: {}", dataDir.toAbsolutePath().normalize());
+
+        int usersLoaded = seedUsers(dataDir.resolve("users.json"));
+        int plansLoaded = seedMembershipPlans(dataDir.resolve("membership-plans.json"));
+        int propsLoaded = seedProperties(dataDir.resolve("properties.json"));
+        int inspectionsLoaded = seedInspections(dataDir.resolve("inspections.json"));
+        int bookingsLoaded = seedBookings(dataDir.resolve("bookings.json"));
+        int reviewsLoaded = seedReviews(dataDir.resolve("reviews.json"));
+        int safetyLoaded = seedSafetyCases(dataDir.resolve("safety-cases.json"));
+        int notificationsLoaded = seedNotifications(dataDir.resolve("notifications.json"));
+
+        auditService.record(
+                null,
+                "system@roamhome.app",
+                "[SYSTEM]",
+                "REAL_DATA_SEEDED",
+                "Platform",
+                "roamhome-za",
+                "{\"users\":" + usersLoaded + ",\"properties\":" + propsLoaded + ",\"bookings\":" + bookingsLoaded + "}"
+        );
+
+        log.info("Seeded real dataset: {} users, {} plans, {} properties, {} inspections, {} bookings, {} reviews, {} safety cases, {} notifications.",
+                usersLoaded, plansLoaded, propsLoaded, inspectionsLoaded, bookingsLoaded, reviewsLoaded, safetyLoaded, notificationsLoaded);
+    }
+
+    private Path resolveDataDirectory() {
+        List<Path> candidates = new ArrayList<>();
+        if (configuredSeedDir != null && !configuredSeedDir.isBlank()) {
+            candidates.add(Path.of(configuredSeedDir));
+        }
+        candidates.add(Path.of("data"));
+        candidates.add(Path.of("..", "data"));
+        candidates.add(Path.of("..", "..", "data"));
+
+        for (Path candidate : candidates) {
+            if (Files.isDirectory(candidate) && Files.exists(candidate.resolve("users.json"))) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("Could not locate RoamHome real data directory (checked: " + candidates + ")");
+    }
+
+    private int seedUsers(Path file) throws IOException {
+        JsonNode arr = objectMapper.readTree(file.toFile());
         String hash = passwordEncoder.encode("RoamHome2026!");
+        List<UserAccount> accounts = new ArrayList<>();
 
-        UserAccount tenant = new UserAccount(
-                UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1"),
-                "thabo.tenant@roamhome.app", "+27 82 555 0101", hash,
-                "Thabo Mokoena", Set.of(UserRole.TENANT));
-        tenant.setEmailVerified(true);
-        tenant.markIdentityVerified();
+        for (JsonNode n : arr) {
+            Set<UserRole> roles = new HashSet<>();
+            for (JsonNode r : n.path("roles")) {
+                roles.add(UserRole.valueOf(r.asText()));
+            }
+            UserAccount acc = new UserAccount(
+                    UUID.fromString(n.get("id").asText()),
+                    n.get("email").asText(),
+                    n.path("phoneNumber").asText(null),
+                    hash,
+                    n.get("fullName").asText(),
+                    roles
+            );
+            acc.setEmailVerified(n.path("emailVerified").asBoolean(false));
+            acc.setPhoneVerified(n.path("phoneVerified").asBoolean(false));
+            if (n.path("identityVerified").asBoolean(false)) {
+                acc.markIdentityVerified();
+            }
+            acc.setMfaEnabled(n.path("mfaEnabled").asBoolean(false));
+            accounts.add(acc);
+        }
+        userRepo.saveAll(accounts);
+        return accounts.size();
+    }
 
-        UserAccount landlord = new UserAccount(
-                UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1"),
-                "naledi.landlord@roamhome.app", "+27 83 555 0202", hash,
-                "Naledi van der Merwe", Set.of(UserRole.LANDLORD));
-        landlord.setEmailVerified(true);
-        landlord.markIdentityVerified();
+    private int seedMembershipPlans(Path file) throws IOException {
+        JsonNode arr = objectMapper.readTree(file.toFile());
+        List<MembershipPlan> plans = new ArrayList<>();
+        for (JsonNode n : arr) {
+            plans.add(new MembershipPlan(
+                    UUID.fromString(n.get("id").asText()),
+                    n.get("code").asText(),
+                    n.get("audience").asText(),
+                    n.get("name").asText(),
+                    n.get("monthlyPriceCents").asLong(),
+                    n.path("currency").asText("ZAR"),
+                    n.get("description").asText(),
+                    objectMapper.writeValueAsString(n.path("features")),
+                    n.path("active").asBoolean(true),
+                    n.path("indicativePricing").asBoolean(true)
+            ));
+        }
+        planRepo.saveAll(plans);
+        return plans.size();
+    }
 
-        UserAccount reviewer = new UserAccount(
-                UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccc1"),
-                "reviewer@roamhome.app", "+27 84 555 0303", hash,
-                "Sipho Dlamini", Set.of(UserRole.VERIFICATION_REVIEWER));
-        reviewer.setEmailVerified(true);
-        reviewer.setMfaEnabled(true);
+    private int seedProperties(Path file) throws IOException {
+        JsonNode arr = objectMapper.readTree(file.toFile());
+        List<Property> props = new ArrayList<>();
+        for (JsonNode n : arr) {
+            Property p = new Property(
+                    UUID.fromString(n.get("id").asText()),
+                    UUID.fromString(n.get("landlordId").asText()),
+                    n.get("title").asText(),
+                    n.get("propertyType").asText(),
+                    n.get("city").asText(),
+                    n.get("suburb").asText(),
+                    n.get("fullAddress").asText(),
+                    n.get("description").asText(),
+                    n.get("bedrooms").asInt(),
+                    n.get("bathrooms").asInt(),
+                    n.get("maxOccupancy").asInt(),
+                    n.path("furnished").asBoolean(true),
+                    objectMapper.writeValueAsString(n.path("amenities")),
+                    n.path("houseRules").asText(null),
+                    objectMapper.writeValueAsString(n.path("photos")),
+                    PricingMode.valueOf(n.get("pricingMode").asText()),
+                    n.get("rate14DayCents").asLong(),
+                    nullableLong(n, "extraDayRateCents"),
+                    nullableLong(n, "perNightRateCents"),
+                    nullableLong(n, "monthlyTargetCents"),
+                    n.path("cleaningFeeCents").asLong(0L),
+                    nullableInt(n, "maxStayDays")
+            );
+            if (!n.path("latitude").isMissingNode() && !n.path("latitude").isNull()) {
+                p.setCoordinates(n.get("latitude").asDouble(), n.get("longitude").asDouble());
+            }
+            if (n.path("level1Verified").asBoolean(false)) {
+                p.approveLevel1DigitalVerification(true);
+            }
+            if (n.path("level2SafetyChecked").asBoolean(false)) {
+                int daysAgo = n.path("inspectedDaysAgo").asInt(14);
+                p.recordLevel2PhysicalSafetyPass(
+                        Instant.now().minus(daysAgo, ChronoUnit.DAYS),
+                        Instant.now().plus(365L - daysAgo, ChronoUnit.DAYS)
+                );
+            }
+            props.add(p);
+        }
+        propertyRepo.saveAll(props);
+        return props.size();
+    }
 
-        UserAccount admin = new UserAccount(
-                UUID.fromString("dddddddd-dddd-dddd-dddd-ddddddddddd1"),
-                "admin@roamhome.app", "+27 81 555 0404", hash,
-                "RoamHome Admin", Set.of(UserRole.ADMIN));
-        admin.setEmailVerified(true);
-        admin.setMfaEnabled(true);
+    private int seedInspections(Path file) throws IOException {
+        if (!Files.exists(file)) return 0;
+        JsonNode arr = objectMapper.readTree(file.toFile());
+        List<PropertyInspection> list = new ArrayList<>();
+        for (JsonNode n : arr) {
+            list.add(new PropertyInspection(
+                    UUID.fromString(n.get("id").asText()),
+                    UUID.fromString(n.get("propertyId").asText()),
+                    n.get("inspectionLevel").asText(),
+                    UUID.fromString(n.get("inspectorId").asText()),
+                    objectMapper.writeValueAsString(n.path("checklist")),
+                    "[]",
+                    n.get("outcome").asText(),
+                    n.path("limitations").asText(null),
+                    Instant.now().plus(350, ChronoUnit.DAYS)
+            ));
+        }
+        inspectionRepo.saveAll(list);
+        return list.size();
+    }
 
-        userRepo.saveAll(List.of(tenant, landlord, reviewer, admin));
+    private int seedBookings(Path file) throws IOException {
+        if (!Files.exists(file)) return 0;
+        JsonNode arr = objectMapper.readTree(file.toFile());
+        List<Booking> list = new ArrayList<>();
+        for (JsonNode n : arr) {
+            Booking b = new Booking(
+                    UUID.fromString(n.get("id").asText()),
+                    UUID.fromString(n.get("propertyId").asText()),
+                    UUID.fromString(n.get("tenantId").asText()),
+                    LocalDate.parse(n.get("checkInDate").asText()),
+                    LocalDate.parse(n.get("checkOutDate").asText()),
+                    n.get("stayDays").asInt(),
+                    n.path("guestsCount").asInt(1),
+                    BookingStatus.valueOf(n.get("status").asText()),
+                    "ZAR",
+                    PricingMode.valueOf(n.get("pricingModeUsed").asText()),
+                    n.get("accommodationAmountCents").asLong(),
+                    n.get("platformFeeCents").asLong(),
+                    n.get("cleaningFeeCents").asLong(),
+                    0L,
+                    n.get("totalDueCents").asLong(),
+                    "{\"seeded\":true,\"currency\":\"ZAR\"}",
+                    n.path("tenantNote").asText(null)
+            );
+            String landlordNote = n.path("landlordDecisionNote").asText(null);
+            if (landlordNote != null && !landlordNote.isBlank()) {
+                b.transitionTo(b.getStatus(), landlordNote, null);
+            }
+            list.add(b);
+        }
+        bookingRepo.saveAll(list);
+        return list.size();
+    }
 
-        planRepo.saveAll(List.of(
-                new MembershipPlan(UUID.fromString("11111111-1111-1111-1111-111111111101"),
-                        "TENANT_BASIC", "TENANT", "Basic", 12000, "ZAR",
-                        "Access verified 14+ day flexible homes across South Africa with a portable Trust Passport.",
-                        "[\"Verified 14+ day listings across South Africa\",\"Identity verification & RoamHome Trust Passport\",\"Digital booking agreements & transparent breakdown\",\"Standard member support\"]",
-                        true, true),
-                new MembershipPlan(UUID.fromString("11111111-1111-1111-1111-111111111102"),
-                        "TENANT_PLUS", "TENANT", "Plus", 21000, "ZAR",
-                        "Built for flexible young professionals and students moving between cities.",
-                        "[\"Everything in Basic\",\"Priority waitlist matching alerts\",\"Faster verification & stay extension support\",\"Downloadable Trust Passport rental history statements\",\"Enhanced support\"]",
-                        true, true),
-                new MembershipPlan(UUID.fromString("11111111-1111-1111-1111-111111111103"),
-                        "TENANT_PREMIUM", "TENANT", "Premium", 35000, "ZAR",
-                        "Maximum mobility with priority assistance across the RoamHome network.",
-                        "[\"Everything in Plus\",\"Priority access to newly verified homes\",\"Dedicated relocation & extension coordination\",\"Priority Safety Centre & concierge support\"]",
-                        true, true),
-                new MembershipPlan(UUID.fromString("22222222-2222-2222-2222-222222222201"),
-                        "LANDLORD_STARTER", "LANDLORD", "Starter", 0, "ZAR",
-                        "List your verified property and attract quality 14+ day stays.",
-                        "[\"Up to 2 verified properties\",\"14+ day booking engine & availability calendar\",\"Tenant Trust Passport review\",\"Digital agreements & payout statements\"]",
-                        true, true),
-                new MembershipPlan(UUID.fromString("22222222-2222-2222-2222-222222222202"),
-                        "LANDLORD_PROFESSIONAL", "LANDLORD", "Professional", 49000, "ZAR",
-                        "Tools for active landlords and multi-unit hosts.",
-                        "[\"Up to 10 verified properties\",\"Rental target attainment analytics\",\"Check-in/out condition reports & maintenance tracking\",\"Priority verification & listing support\"]",
-                        true, true),
-                new MembershipPlan(UUID.fromString("22222222-2222-2222-2222-222222222203"),
-                        "LANDLORD_PORTFOLIO", "LANDLORD", "Portfolio", 125000, "ZAR",
-                        "Portfolio management for property managers and institutional hosts.",
-                        "[\"Unlimited properties & team permissions\",\"Dedicated portfolio analytics & statements\",\"Custom payout reporting & SLA support\",\"Physical safety inspection scheduling\"]",
-                        true, true)
-        ));
+    private int seedReviews(Path file) throws IOException {
+        if (!Files.exists(file)) return 0;
+        JsonNode arr = objectMapper.readTree(file.toFile());
+        List<Review> list = new ArrayList<>();
+        for (JsonNode n : arr) {
+            Review r = new Review(
+                    UUID.fromString(n.get("id").asText()),
+                    UUID.fromString(n.get("bookingId").asText()),
+                    UUID.fromString(n.get("propertyId").asText()),
+                    UUID.fromString(n.get("reviewerId").asText()),
+                    UUID.fromString(n.get("revieweeId").asText()),
+                    n.get("reviewDirection").asText(),
+                    n.get("overallRating").asInt(),
+                    objectMapper.writeValueAsString(n.path("ratingsBreakdown")),
+                    n.get("comment").asText()
+            );
+            String response = n.path("publicResponse").asText(null);
+            if (response != null && !response.isBlank()) {
+                r.setPublicResponse(response);
+            }
+            list.add(r);
+        }
+        reviewRepo.saveAll(list);
+        return list.size();
+    }
 
-        Property seaPoint = new Property(
-                UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1"),
-                landlord.getId(),
-                "Sea Point Ocean-Breeze Loft",
-                "Apartment",
-                "Cape Town",
-                "Sea Point",
-                "42 Main Road, Sea Point, Cape Town, 8005",
-                "Bright, modern furnished 1-bedroom apartment steps from the Sea Point Promenade. Fibre Wi-Fi, inverter backup power, dedicated workspace, and biometric building access.",
-                1, 1, 2, true,
-                "[\"Uncapped Fibre Wi-Fi\",\"Inverter Backup Power\",\"Dedicated Workspace\",\"24/7 Security\",\"Washer/Dryer\",\"Ocean Promenade Walk\"]",
-                "Quiet hours 22:00–07:00. No smoking indoors. Minimum stay 14 consecutive days.",
-                "[\"https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80\",\"https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80\"]",
-                PricingMode.HYBRID_14_DAY_BASE,
-                650000L, 45000L, null, 1300000L, 45000L, 180
-        );
-        seaPoint.setCoordinates(-33.9188, 18.3879);
-        seaPoint.approveLevel1DigitalVerification(true);
-        seaPoint.recordLevel2PhysicalSafetyPass(Instant.now().minus(14, ChronoUnit.DAYS),
-                Instant.now().plus(351, ChronoUnit.DAYS));
+    private int seedSafetyCases(Path file) throws IOException {
+        if (!Files.exists(file)) return 0;
+        JsonNode arr = objectMapper.readTree(file.toFile());
+        List<SafetyCase> list = new ArrayList<>();
+        for (JsonNode n : arr) {
+            SafetyCase sc = new SafetyCase(
+                    UUID.fromString(n.get("id").asText()),
+                    n.get("caseReference").asText(),
+                    UUID.fromString(n.get("reporterId").asText()),
+                    nullableUuid(n, "propertyId"),
+                    nullableUuid(n, "bookingId"),
+                    n.get("category").asText(),
+                    n.path("severity").asText("MEDIUM"),
+                    n.get("description").asText(),
+                    n.path("preferredContactMethod").asText("EMAIL")
+            );
+            String status = n.path("status").asText("OPEN");
+            UUID assignedTo = nullableUuid(n, "assignedToUserId");
+            String notes = n.path("resolutionNotes").asText(null);
+            if (!"OPEN".equals(status) || assignedTo != null || notes != null) {
+                sc.triage(status, null, assignedTo, notes);
+            }
+            list.add(sc);
+        }
+        safetyCaseRepo.saveAll(list);
+        return list.size();
+    }
 
-        Property rosebank = new Property(
-                UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2"),
-                landlord.getId(),
-                "Rosebank Gautrain Executive Studio",
-                "Studio",
-                "Johannesburg",
-                "Rosebank",
-                "18 Cradock Avenue, Rosebank, Johannesburg, 2196",
-                "Walkable 4-minute stroll to Rosebank Gautrain Station. Ideal for consultants, remote workers, and relocating professionals needing 14+ day stays with full solar backup.",
-                1, 1, 2, true,
-                "[\"Uncapped Fibre Wi-Fi\",\"Solar + Battery Backup\",\"Gym Access\",\"Secure Basement Parking\",\"Gautrain 4 min walk\"]",
-                "No parties or events. Registered guests only. Minimum stay 14 consecutive days.",
-                "[\"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80\",\"https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=1200&q=80\"]",
-                PricingMode.HYBRID_14_DAY_BASE,
-                600000L, 42000L, null, 1200000L, 35000L, 180
-        );
-        rosebank.setCoordinates(-26.1467, 28.0416);
-        rosebank.approveLevel1DigitalVerification(true);
-        rosebank.recordLevel2PhysicalSafetyPass(Instant.now().minus(30, ChronoUnit.DAYS),
-                Instant.now().plus(335, ChronoUnit.DAYS));
+    private int seedNotifications(Path file) throws IOException {
+        if (!Files.exists(file)) return 0;
+        JsonNode arr = objectMapper.readTree(file.toFile());
+        List<AppNotification> list = new ArrayList<>();
+        for (JsonNode n : arr) {
+            AppNotification notif = new AppNotification(
+                    UUID.fromString(n.get("id").asText()),
+                    UUID.fromString(n.get("userId").asText()),
+                    n.get("eventType").asText(),
+                    n.path("channel").asText("IN_APP"),
+                    n.get("title").asText(),
+                    n.get("body").asText()
+            );
+            if (n.path("read").asBoolean(false)) {
+                notif.markRead();
+            }
+            list.add(notif);
+        }
+        notificationRepo.saveAll(list);
+        return list.size();
+    }
 
-        Property hatfield = new Property(
-                UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee3"),
-                landlord.getId(),
-                "Hatfield Modern Student & Postgrad Suite",
-                "Student Suite",
-                "Pretoria",
-                "Hatfield",
-                "112 Burnett Street, Hatfield, Pretoria, 0028",
-                "Purpose-built furnished study suite near University of Pretoria and Hatfield Gautrain. High-speed fibre, study desk, prepaid utilities included in disclosed costs.",
-                1, 1, 1, true,
-                "[\"High-Speed Fibre\",\"Study Desk\",\"24/7 Guarded Access\",\"Laundry Room\",\"Solar Backup\"]",
-                "Quiet study-friendly building. Single occupancy. Minimum stay 14 consecutive days.",
-                "[\"https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=1200&q=80\"]",
-                PricingMode.MONTHLY_TARGET_PRORATED,
-                420000L, null, null, 850000L, 25000L, 365
-        );
-        hatfield.setCoordinates(-25.7487, 28.2380);
-        hatfield.approveLevel1DigitalVerification(true);
-        // Intentionally Level 1 Digital only (no Level 2 physical inspection yet) to show distinct badges!
+    private Long nullableLong(JsonNode node, String field) {
+        JsonNode v = node.path(field);
+        return (v.isMissingNode() || v.isNull()) ? null : v.asLong();
+    }
 
-        Property umhlanga = new Property(
-                UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee4"),
-                landlord.getId(),
-                "Umhlanga Ridge Coastal 2-Bed Apartment",
-                "Apartment",
-                "Durban",
-                "Umhlanga Ridge",
-                "7 Palm Boulevard, Umhlanga Ridge, Durban, 4319",
-                "Air-conditioned 2-bedroom apartment overlooking Umhlanga Ridge with pool access, secure undercover parking, and fibre internet for effortless coastal remote work.",
-                2, 2, 4, true,
-                "[\"Air Conditioning\",\"Swimming Pool\",\"Uncapped Fibre Wi-Fi\",\"2 Secure Parking Bays\",\"Balcony\"]",
-                "Family & remote-work friendly. No smoking indoors. Minimum stay 14 consecutive days.",
-                "[\"https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80\"]",
-                PricingMode.HYBRID_14_DAY_BASE,
-                740000L, 50000L, null, 1480000L, 50000L, 180
-        );
-        umhlanga.setCoordinates(-29.7267, 31.0664);
-        umhlanga.approveLevel1DigitalVerification(true);
-        umhlanga.recordLevel2PhysicalSafetyPass(Instant.now().minus(7, ChronoUnit.DAYS),
-                Instant.now().plus(358, ChronoUnit.DAYS));
+    private Integer nullableInt(JsonNode node, String field) {
+        JsonNode v = node.path(field);
+        return (v.isMissingNode() || v.isNull()) ? null : v.asInt();
+    }
 
-        propertyRepo.saveAll(List.of(seaPoint, rosebank, hatfield, umhlanga));
+    private UUID nullableUuid(JsonNode node, String field) {
+        JsonNode v = node.path(field);
+        return (v.isMissingNode() || v.isNull() || v.asText().isBlank()) ? null : UUID.fromString(v.asText());
     }
 }

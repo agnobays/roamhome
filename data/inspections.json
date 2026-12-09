@@ -1,0 +1,64 @@
+[
+  {
+    "id": "f1000000-0000-0000-0000-000000000001",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1",
+    "inspectionLevel": "LEVEL2_PHYSICAL",
+    "inspectorId": "cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    "outcome": "PASSED",
+    "limitations": "Roof terrace is common body-corporate property and not part of exclusive unit demise.",
+    "checklist": {
+      "deadboltAndBiometricAccess": true,
+      "electricalCocVerified": true,
+      "smokeAndFireExtinguisherPresent": true,
+      "inverterLoadsheddingTested": true,
+      "fibreSpeedMbps": 150,
+      "waterAndSanitationHabitable": true
+    }
+  },
+  {
+    "id": "f1000000-0000-0000-0000-000000000002",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2",
+    "inspectionLevel": "LEVEL2_PHYSICAL",
+    "inspectorId": "cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    "outcome": "PASSED",
+    "limitations": "Basement parking bay #42 allocated exclusively for registered stay.",
+    "checklist": {
+      "deadboltAndBiometricAccess": true,
+      "electricalCocVerified": true,
+      "smokeAndFireExtinguisherPresent": true,
+      "solarBackupTested": true,
+      "fibreSpeedMbps": 100,
+      "waterAndSanitationHabitable": true
+    }
+  },
+  {
+    "id": "f1000000-0000-0000-0000-000000000003",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee3",
+    "inspectionLevel": "LEVEL1_DIGITAL",
+    "inspectorId": "cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    "outcome": "PASSED",
+    "limitations": "Physical Level 2 on-site inspection scheduled for next Pretoria field cycle.",
+    "checklist": {
+      "titleDeedOrMandateMatched": true,
+      "municipalRatesAddressMatched": true,
+      "photosRecentAndGeotagged": true,
+      "minimum14DayRulesDisclosed": true
+    }
+  },
+  {
+    "id": "f1000000-0000-0000-0000-000000000004",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee7",
+    "inspectionLevel": "LEVEL2_PHYSICAL",
+    "inspectorId": "cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    "outcome": "PASSED",
+    "limitations": "Building generator covers all plugs and lifts during Stage 6 loadshedding.",
+    "checklist": {
+      "deadboltAndBiometricAccess": true,
+      "electricalCocVerified": true,
+      "smokeAndFireExtinguisherPresent": true,
+      "generatorSwitchoverTested": true,
+      "fibreSpeedMbps": 200,
+      "waterAndSanitationHabitable": true
+    }
+  }
+]

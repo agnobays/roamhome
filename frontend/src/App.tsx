@@ -11,6 +11,9 @@ import { SafetyCentrePage } from "./pages/SafetyCentrePage";
 import { AuthPage } from "./pages/AuthPage";
 import { VerificationCenterPage } from "./pages/VerificationCenterPage";
 import { ReviewerPortalPage } from "./pages/ReviewerPortalPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { AdminDashboardPage } from "./pages/AdminDashboardPage";
+import { BookingDetailPage } from "./pages/BookingDetailPage";
 
 export function App() {
   return (
@@ -23,10 +26,13 @@ export function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/explore" element={<ExplorePage />} />
               <Route path="/home/:id" element={<PropertyDetailPage />} />
+              <Route path="/bookings/:id" element={<BookingDetailPage />} />
               <Route path="/trust-passport" element={<TrustPassportPage />} />
               <Route path="/landlord" element={<LandlordDashboardPage />} />
               <Route path="/verify" element={<VerificationCenterPage />} />
               <Route path="/reviewer" element={<ReviewerPortalPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/admin" element={<AdminDashboardPage />} />
               <Route path="/safety" element={<SafetyCentrePage />} />
               <Route path="/auth" element={<AuthPage />} />
             </Routes>

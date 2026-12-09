@@ -1,0 +1,101 @@
+[
+  {
+    "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+    "email": "thabo.tenant@roamhome.app",
+    "phoneNumber": "+27 82 555 0101",
+    "fullName": "Thabo Mokoena",
+    "roles": ["TENANT"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": false
+  },
+  {
+    "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
+    "email": "kagiso.tenant@roamhome.app",
+    "phoneNumber": "+27 82 555 0102",
+    "fullName": "Kagiso Maseko",
+    "roles": ["TENANT"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": false
+  },
+  {
+    "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3",
+    "email": "amira.tenant@roamhome.app",
+    "phoneNumber": "+27 83 555 0103",
+    "fullName": "Amira Patel",
+    "roles": ["TENANT"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": false
+  },
+  {
+    "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
+    "email": "naledi.landlord@roamhome.app",
+    "phoneNumber": "+27 83 555 0202",
+    "fullName": "Naledi van der Merwe",
+    "roles": ["LANDLORD"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": false
+  },
+  {
+    "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2",
+    "email": "pieter.landlord@roamhome.app",
+    "phoneNumber": "+27 82 555 0203",
+    "fullName": "Pieter Botha",
+    "roles": ["LANDLORD"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": false
+  },
+  {
+    "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb3",
+    "email": "ayanda.landlord@roamhome.app",
+    "phoneNumber": "+27 84 555 0204",
+    "fullName": "Ayanda Zulu",
+    "roles": ["LANDLORD"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": false
+  },
+  {
+    "id": "cccccccc-cccc-cccc-cccc-ccccccccccc1",
+    "email": "reviewer@roamhome.app",
+    "phoneNumber": "+27 84 555 0303",
+    "fullName": "Sipho Dlamini",
+    "roles": ["VERIFICATION_REVIEWER"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": true
+  },
+  {
+    "id": "cccccccc-cccc-cccc-cccc-ccccccccccc2",
+    "email": "ops@roamhome.app",
+    "phoneNumber": "+27 81 555 0304",
+    "fullName": "Zanele Nkosi",
+    "roles": ["SUPPORT_OPS"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": true
+  },
+  {
+    "id": "dddddddd-dddd-dddd-dddd-ddddddddddd1",
+    "email": "admin@roamhome.app",
+    "phoneNumber": "+27 81 555 0404",
+    "fullName": "RoamHome Admin",
+    "roles": ["ADMIN"],
+    "emailVerified": true,
+    "phoneVerified": true,
+    "identityVerified": true,
+    "mfaEnabled": true
+  }
+]

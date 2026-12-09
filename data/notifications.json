@@ -1,0 +1,38 @@
+[
+  {
+    "id": "e1000000-0000-0000-0000-000000000001",
+    "userId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+    "eventType": "TRUST_PASSPORT_UPDATED",
+    "channel": "IN_APP",
+    "title": "Trust Passport updated: 28 verified stay days",
+    "body": "Your completed stay at Sea Point Ocean-Breeze Loft has been added to your portable RoamHome Trust Passport.",
+    "read": false
+  },
+  {
+    "id": "e1000000-0000-0000-0000-000000000002",
+    "userId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+    "eventType": "SAFETY_CASE_UPDATED",
+    "channel": "IN_APP",
+    "title": "Safety case RH-SAFE-ZA001003 resolved",
+    "body": "Support Ops issued your separated accommodation and membership receipts for employer reimbursement.",
+    "read": true
+  },
+  {
+    "id": "e1000000-0000-0000-0000-000000000003",
+    "userId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
+    "eventType": "REVIEW_RECEIVED",
+    "channel": "IN_APP",
+    "title": "New 5-star review on Sea Point Ocean-Breeze Loft",
+    "body": "Thabo Mokoena left a verified 5-star review after completing their 28-day stay.",
+    "read": false
+  },
+  {
+    "id": "e1000000-0000-0000-0000-000000000004",
+    "userId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2",
+    "eventType": "BOOKING_REQUESTED",
+    "channel": "IN_APP",
+    "title": "New 14-day stay request for Gardens Table Mountain View Terrace",
+    "body": "Thabo Mokoena requested 2027-03-01 to 2027-03-15 (14 days). Review their Trust Passport in your Landlord Dashboard.",
+    "read": false
+  }
+]

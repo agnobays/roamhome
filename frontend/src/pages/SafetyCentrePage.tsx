@@ -21,6 +21,7 @@ export function SafetyCentrePage() {
   const [severity, setSeverity] = useState("MEDIUM");
   const [contactMethod, setContactMethod] = useState("EMAIL");
   const [description, setDescription] = useState("");
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,17 +40,37 @@ export function SafetyCentrePage() {
     setError(null);
     setSubmittedRef(null);
     try {
+      const evidenceDocumentIds: string[] = [];
+      if (evidenceFile) {
+        const uploaded = await api.uploadEvidence("SAFETY_EVIDENCE", evidenceFile);
+        evidenceDocumentIds.push(uploaded.id);
+      }
       const created = await api.reportSafetyCase({
         category,
         severity,
         description,
         preferredContactMethod: contactMethod,
+        evidenceDocumentIds,
       });
       setSubmittedRef(created.caseReference);
       setDescription("");
+      setEvidenceFile(null);
       setCases((prev) => [created, ...prev]);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to submit case.");
+    }
+  };
+
+  const handleAppeal = async (caseId: string) => {
+    setError(null);
+    try {
+      const updated = await api.appealSafetyCase(
+        caseId,
+        "Requesting senior Support Ops review of resolution."
+      );
+      setCases((prev) => prev.map((c) => (c.id === caseId ? updated : c)));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to submit appeal.");
     }
   };
 
@@ -173,6 +194,17 @@ export function SafetyCentrePage() {
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">
+                Supporting Evidence (optional photo/PDF, stored in private vault)
+              </label>
+              <input
+                type="file"
+                onChange={(e) => setEvidenceFile(e.target.files?.[0] ?? null)}
+                className="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold"
+              />
+            </div>
+
             {error && <p className="text-xs font-medium text-red-600">{error}</p>}
             {submittedRef && (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -206,10 +238,26 @@ export function SafetyCentrePage() {
                     {c.caseReference} • {c.category.replaceAll("_", " ")}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-600">{c.description}</p>
+                  {c.resolutionNotes && (
+                    <p className="mt-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700">
+                      <strong>Support Ops update:</strong> {c.resolutionNotes}
+                    </p>
+                  )}
                 </div>
-                <span className="w-fit rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
-                  {c.status} ({c.severity})
-                </span>
+                <div className="flex flex-col items-end gap-2">
+                  <span className="w-fit rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+                    {c.status} ({c.severity})
+                  </span>
+                  {(c.status === "RESOLVED" || c.status === "CLOSED") && (
+                    <button
+                      type="button"
+                      onClick={() => handleAppeal(c.id)}
+                      className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Appeal Resolution
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

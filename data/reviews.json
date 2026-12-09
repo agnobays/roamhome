@@ -1,0 +1,54 @@
+[
+  {
+    "id": "c1000000-0000-0000-0000-000000000001",
+    "bookingId": "b1000000-0000-0000-0000-000000000001",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1",
+    "reviewerId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+    "revieweeId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
+    "reviewDirection": "TENANT_TO_PROPERTY",
+    "overallRating": 5,
+    "ratingsBreakdown": {
+      "accuracy": 5,
+      "cleanliness": 5,
+      "wifiAndBackupPower": 5,
+      "safety": 5,
+      "communication": 5
+    },
+    "comment": "Seamless 28-day stay in Sea Point. Fibre stayed rock-solid through Stage 4 loadshedding thanks to the inverter, and the promenade is two minutes away.",
+    "publicResponse": "Thank you Thabo! You looked after the loft wonderfully and are welcome back anytime."
+  },
+  {
+    "id": "c1000000-0000-0000-0000-000000000002",
+    "bookingId": "b1000000-0000-0000-0000-000000000001",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1",
+    "reviewerId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
+    "revieweeId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+    "reviewDirection": "LANDLORD_TO_TENANT",
+    "overallRating": 5,
+    "ratingsBreakdown": {
+      "houseRules": 5,
+      "cleanliness": 5,
+      "communication": 5
+    },
+    "comment": "Exemplary RoamHome member. Quiet, communicative, and left the apartment spotless.",
+    "publicResponse": null
+  },
+  {
+    "id": "c1000000-0000-0000-0000-000000000003",
+    "bookingId": "b1000000-0000-0000-0000-000000000002",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2",
+    "reviewerId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
+    "revieweeId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1",
+    "reviewDirection": "TENANT_TO_PROPERTY",
+    "overallRating": 5,
+    "ratingsBreakdown": {
+      "accuracy": 5,
+      "cleanliness": 5,
+      "wifiAndBackupPower": 5,
+      "safety": 5,
+      "communication": 5
+    },
+    "comment": "Walked to the Rosebank Gautrain every morning in 4 minutes. Solar backup kept my video calls uninterrupted for the entire month.",
+    "publicResponse": "Glad the studio made your Johannesburg project effortless, Kagiso!"
+  }
+]

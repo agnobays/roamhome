@@ -39,8 +39,10 @@ public class BookingController {
     ) {}
 
     public record DecisionRequest(
-            @NotBlank String decision, // ACCEPT, DECLINE, REQUEST_INFO
-            String note
+            @NotBlank String decision, // ACCEPT, DECLINE, REQUEST_INFO, PROPOSE_ALTERNATIVE_DATES
+            String note,
+            LocalDate proposedCheckInDate,
+            LocalDate proposedCheckOutDate
     ) {}
 
     public record CancelRequest(String reason) {}
@@ -67,12 +69,19 @@ public class BookingController {
         return bookingService.listForLandlord(user.id());
     }
 
+    @GetMapping("/{id}")
+    public Booking getById(@PathVariable UUID id,
+                           @AuthenticationPrincipal AuthenticatedUser user) {
+        return bookingService.getForParticipant(user, id);
+    }
+
     @PostMapping("/{id}/decision")
     @PreAuthorize("hasAnyRole('LANDLORD','ADMIN')")
     public Booking decide(@PathVariable UUID id,
                           @AuthenticationPrincipal AuthenticatedUser user,
                           @Valid @RequestBody DecisionRequest req) {
-        return bookingService.landlordDecision(user, id, req.decision(), req.note());
+        return bookingService.landlordDecision(
+                user, id, req.decision(), req.note(), req.proposedCheckInDate(), req.proposedCheckOutDate());
     }
 
     @PostMapping("/{id}/confirm-payment")
@@ -80,6 +89,18 @@ public class BookingController {
     public Booking confirmPayment(@PathVariable UUID id,
                                   @AuthenticationPrincipal AuthenticatedUser user) {
         return bookingService.confirmPayment(user, id);
+    }
+
+    @PostMapping("/{id}/check-in")
+    public Booking checkIn(@PathVariable UUID id,
+                           @AuthenticationPrincipal AuthenticatedUser user) {
+        return bookingService.confirmCheckIn(user, id);
+    }
+
+    @PostMapping("/{id}/check-out")
+    public Booking checkOut(@PathVariable UUID id,
+                            @AuthenticationPrincipal AuthenticatedUser user) {
+        return bookingService.confirmCheckOut(user, id);
     }
 
     @PostMapping("/{id}/cancel")

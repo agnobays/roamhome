@@ -10,6 +10,8 @@ backend/target/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/playwright-report/
+frontend/test-results/
 *.tsbuildinfo
 *.log
 npm-debug.log*
@@ -23,6 +25,8 @@ npm-debug.log*
 application-secret.yml
 .roamhome-private-vault/
 backend/.roamhome-private-vault/
+.roamhome-db/
+backend/.roamhome-db/
 
 # IDEs & OS
 .idea/

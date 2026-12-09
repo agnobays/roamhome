@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: roamhome-backend
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 15MB
   datasource:
     url: ${ROAMHOME_DB_URL:jdbc:postgresql://localhost:5432/roamhome}
     username: ${ROAMHOME_DB_USER:roamhome}

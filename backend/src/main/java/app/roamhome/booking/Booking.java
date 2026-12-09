@@ -75,6 +75,12 @@ public class Booking {
     @Column(name = "tenant_note", columnDefinition = "TEXT")
     private String tenantNote;
 
+    @Column(name = "proposed_check_in_date")
+    private LocalDate proposedCheckInDate;
+
+    @Column(name = "proposed_check_out_date")
+    private LocalDate proposedCheckOutDate;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -137,6 +143,29 @@ public class Booking {
             this.landlordDecisionNote = landlordNote;
         }
         this.holdExpiresAt = holdExpiresAt;
+        this.updatedAt = Instant.now();
+    }
+
+    public LocalDate getProposedCheckInDate() { return proposedCheckInDate; }
+    public LocalDate getProposedCheckOutDate() { return proposedCheckOutDate; }
+
+    public void proposeAlternativeDates(LocalDate proposedCheckIn, LocalDate proposedCheckOut, String note) {
+        this.proposedCheckInDate = proposedCheckIn;
+        this.proposedCheckOutDate = proposedCheckOut;
+        this.status = BookingStatus.MORE_INFO_REQUESTED;
+        if (note != null && !note.isBlank()) {
+            this.landlordDecisionNote = note;
+        }
+        this.updatedAt = Instant.now();
+    }
+
+    public void applyApprovedExtension(LocalDate newCheckOutDate, int newStayDays,
+                                       long addedAccommodationCents, long addedPlatformFeeCents) {
+        this.checkOutDate = newCheckOutDate;
+        this.stayDays = newStayDays;
+        this.accommodationAmountCents += addedAccommodationCents;
+        this.platformFeeCents += addedPlatformFeeCents;
+        this.totalDueCents += (addedAccommodationCents + addedPlatformFeeCents);
         this.updatedAt = Instant.now();
     }
 }

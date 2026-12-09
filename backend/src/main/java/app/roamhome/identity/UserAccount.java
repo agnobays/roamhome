@@ -53,6 +53,9 @@ public class UserAccount {
     @Column(name = "account_status", nullable = false, length = 32)
     private String accountStatus = "ACTIVE";
 
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Enumerated(EnumType.STRING)
@@ -117,6 +120,18 @@ public class UserAccount {
 
     public void setMfaEnabled(boolean mfaEnabled) {
         this.mfaEnabled = mfaEnabled;
+        this.updatedAt = Instant.now();
+    }
+
+    public Instant getTermsAcceptedAt() { return termsAcceptedAt; }
+
+    public void acceptTerms() {
+        this.termsAcceptedAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
+
+    public void setAccountStatus(String accountStatus) {
+        this.accountStatus = accountStatus;
         this.updatedAt = Instant.now();
     }
 }

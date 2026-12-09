@@ -1,0 +1,44 @@
+[
+  {
+    "id": "d1000000-0000-0000-0000-000000000001",
+    "caseReference": "RH-SAFE-ZA001001",
+    "reporterId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee3",
+    "bookingId": null,
+    "category": "PROPERTY_DISPUTE",
+    "severity": "MEDIUM",
+    "status": "OPEN",
+    "description": "Requested clarification on prepaid electricity meter allocation and Level 2 physical inspection schedule before booking.",
+    "preferredContactMethod": "EMAIL",
+    "assignedToUserId": null,
+    "resolutionNotes": null
+  },
+  {
+    "id": "d1000000-0000-0000-0000-000000000002",
+    "caseReference": "RH-SAFE-ZA001002",
+    "reporterId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee4",
+    "bookingId": "b1000000-0000-0000-0000-000000000003",
+    "category": "UNSAFE_ACCOMMODATION",
+    "severity": "HIGH",
+    "status": "IN_REVIEW",
+    "description": "Parking gate remote battery failed late at night; building security assisted with manual access, requesting backup access tag from host.",
+    "preferredContactMethod": "PHONE",
+    "assignedToUserId": "cccccccc-cccc-cccc-cccc-ccccccccccc2",
+    "resolutionNotes": "Support Ops contacted landlord Naledi; backup biometric tag and replacement remote scheduled for delivery within 12 hours."
+  },
+  {
+    "id": "d1000000-0000-0000-0000-000000000003",
+    "caseReference": "RH-SAFE-ZA001003",
+    "reporterId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+    "propertyId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1",
+    "bookingId": "b1000000-0000-0000-0000-000000000001",
+    "category": "PAYMENT_DISPUTE",
+    "severity": "LOW",
+    "status": "RESOLVED",
+    "description": "Needed itemized VAT/receipt split between monthly RoamHome membership fee and accommodation stay invoice for employer reimbursement.",
+    "preferredContactMethod": "EMAIL",
+    "assignedToUserId": "cccccccc-cccc-cccc-cccc-ccccccccccc2",
+    "resolutionNotes": "Issued separate accommodation statement and membership receipt confirming strict separation of rent and membership fees."
+  }
+]

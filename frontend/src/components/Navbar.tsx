@@ -1,16 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Home, Menu, ShieldCheck, X, UserCircle, LogOut } from "lucide-react";
+import { Bell, Home, Menu, ShieldCheck, X, UserCircle, LogOut } from "lucide-react";
 import { useAuth } from "../lib/auth";
+import { api } from "../lib/api";
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const isLandlord = user?.roles.includes("LANDLORD") || user?.roles.includes("ADMIN");
   const isReviewer =
     user?.roles.includes("VERIFICATION_REVIEWER") || user?.roles.includes("ADMIN");
+  const isOpsOrAdmin =
+    user?.roles.includes("SUPPORT_OPS") || user?.roles.includes("ADMIN");
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return;
+    }
+    api
+      .getMyNotifications("IN_APP")
+      .then((res) => setUnreadCount(res.unreadCount))
+      .catch(() => setUnreadCount(0));
+  }, [user]);
 
   const navItems = [
     { to: "/explore", label: "Explore Homes" },
@@ -18,6 +33,7 @@ export function Navbar() {
     { to: "/landlord", label: "For Landlords" },
     ...(user ? [{ to: "/verify", label: "Verify" }] : []),
     ...(isReviewer ? [{ to: "/reviewer", label: "Reviewer" }] : []),
+    ...(isOpsOrAdmin ? [{ to: "/admin", label: "Ops / Admin" }] : []),
     { to: "/safety", label: "Safety Centre" },
   ];
 
@@ -64,6 +80,18 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
+              <Link
+                to="/notifications"
+                aria-label="Notifications"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:border-primary/40 hover:bg-slate-50 hover:text-slate-900"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </Link>
               <Link
                 to={isLandlord ? "/landlord" : "/trust-passport"}
                 className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-primary/40 hover:bg-slate-50"
@@ -132,6 +160,26 @@ export function Navbar() {
                 {item.label}
               </NavLink>
             ))}
+            {user && (
+              <NavLink
+                to="/notifications"
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center justify-between rounded-lg px-3 py-2.5 text-base font-medium ${
+                    isActive
+                      ? "bg-primary/10 text-primary-dark"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`
+                }
+              >
+                <span>Notifications</span>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </NavLink>
+            )}
           </nav>
 
           <div className="mt-4 border-t border-slate-100 pt-4">

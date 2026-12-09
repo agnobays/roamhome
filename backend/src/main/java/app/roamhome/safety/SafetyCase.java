@@ -42,6 +42,18 @@ public class SafetyCase {
     @Column(name = "preferred_contact_method", nullable = false, length = 32)
     private String preferredContactMethod = "EMAIL";
 
+    @Column(name = "evidence_document_ids_json", nullable = false, columnDefinition = "TEXT")
+    private String evidenceDocumentIdsJson = "[]";
+
+    @Column(name = "assigned_to_user_id")
+    private UUID assignedToUserId;
+
+    @Column(name = "resolution_notes", columnDefinition = "TEXT")
+    private String resolutionNotes;
+
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -76,5 +88,42 @@ public class SafetyCase {
     public String getStatus() { return status; }
     public String getDescription() { return description; }
     public String getPreferredContactMethod() { return preferredContactMethod; }
+    public String getEvidenceDocumentIdsJson() { return evidenceDocumentIdsJson; }
+    public UUID getAssignedToUserId() { return assignedToUserId; }
+    public String getResolutionNotes() { return resolutionNotes; }
+    public Instant getResolvedAt() { return resolvedAt; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+
+    public void triage(String newStatus, String newSeverity, UUID assignedToUserId, String resolutionNotes) {
+        if (newStatus != null && !newStatus.isBlank()) {
+            this.status = newStatus.trim().toUpperCase();
+        }
+        if (newSeverity != null && !newSeverity.isBlank()) {
+            this.severity = newSeverity.trim().toUpperCase();
+        }
+        if (assignedToUserId != null) {
+            this.assignedToUserId = assignedToUserId;
+        }
+        if (resolutionNotes != null && !resolutionNotes.isBlank()) {
+            this.resolutionNotes = resolutionNotes.trim();
+        }
+        if ("RESOLVED".equals(this.status) || "CLOSED".equals(this.status)) {
+            if (this.resolvedAt == null) {
+                this.resolvedAt = Instant.now();
+            }
+        }
+        this.updatedAt = Instant.now();
+    }
+
+    public void setEvidenceDocumentIdsJson(String evidenceDocumentIdsJson) {
+        this.evidenceDocumentIdsJson = evidenceDocumentIdsJson != null ? evidenceDocumentIdsJson : "[]";
+    }
+
+    public void appeal(String appealReason) {
+        this.status = "APPEALED";
+        String existing = this.resolutionNotes != null ? this.resolutionNotes + "\n" : "";
+        this.resolutionNotes = existing + "[APPEAL] " + appealReason.trim();
+        this.updatedAt = Instant.now();
+    }
 }

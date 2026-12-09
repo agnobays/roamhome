@@ -2,6 +2,7 @@ package app.roamhome.identity;
 
 import app.roamhome.common.AuditService;
 import app.roamhome.common.DomainException;
+import app.roamhome.notification.NotificationService;
 import app.roamhome.security.AuthenticatedUser;
 import app.roamhome.security.JwtService;
 import jakarta.validation.Valid;
@@ -30,15 +31,18 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public AuthController(UserAccountRepository userRepository,
                           PasswordEncoder passwordEncoder,
                           JwtService jwtService,
-                          AuditService auditService) {
+                          AuditService auditService,
+                          NotificationService notificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     public record RegisterRequest(
@@ -46,7 +50,8 @@ public class AuthController {
             @NotBlank @Size(min = 8, max = 128) String password,
             @NotBlank @Size(min = 2, max = 200) String fullName,
             String phoneNumber,
-            String accountType // TENANT or LANDLORD (privileged staff roles cannot self-register)
+            String accountType, // TENANT or LANDLORD (privileged staff roles cannot self-register)
+            Boolean termsAccepted
     ) {}
 
     public record LoginRequest(
@@ -78,6 +83,11 @@ public class AuthController {
                     "An account with this email already exists.");
         }
 
+        if (Boolean.FALSE.equals(request.termsAccepted())) {
+            throw new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, "TERMS_REQUIRED",
+                    "You must accept the RoamHome Terms, Privacy Notice, and Membership Terms.");
+        }
+
         UserRole role = "LANDLORD".equalsIgnoreCase(request.accountType())
                 ? UserRole.LANDLORD
                 : UserRole.TENANT;
@@ -90,11 +100,19 @@ public class AuthController {
                 request.fullName(),
                 Set.of(role)
         );
+        user.acceptTerms();
         userRepository.save(user);
 
         auditService.record(user.getId(), user.getEmail(), role.name(),
                 "USER_REGISTERED", "UserAccount", user.getId().toString(),
-                "{\"role\":\"" + role.name() + "\"}");
+                "{\"role\":\"" + role.name() + "\",\"termsAccepted\":true}");
+
+        notificationService.dispatch(
+                user.getId(),
+                "USER_REGISTERED",
+                "Welcome to RoamHome South Africa",
+                "Your " + role.name().toLowerCase() + " account is ready. Complete contact OTP and identity verification to unlock verified 14+ day stays."
+        );
 
         return new AuthResponse(jwtService.generateToken(user), toProfile(user));
     }
@@ -104,6 +122,11 @@ public class AuthController {
         UserAccount user = userRepository.findByEmailIgnoreCase(request.email())
                 .orElseThrow(() -> new DomainException(HttpStatus.UNAUTHORIZED,
                         "INVALID_CREDENTIALS", "Invalid email or password."));
+
+        if ("SUSPENDED".equalsIgnoreCase(user.getAccountStatus())) {
+            throw new DomainException(HttpStatus.FORBIDDEN,
+                    "ACCOUNT_SUSPENDED", "This account has been suspended. Contact RoamHome Support Ops.");
+        }
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new DomainException(HttpStatus.UNAUTHORIZED,

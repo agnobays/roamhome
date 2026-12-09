@@ -11,6 +11,7 @@ interface AuthContextValue {
     fullName: string;
     phoneNumber?: string;
     accountType: "TENANT" | "LANDLORD";
+    termsAccepted?: boolean;
   }) => Promise<UserProfile>;
   logout: () => void;
 }
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fullName: string;
     phoneNumber?: string;
     accountType: "TENANT" | "LANDLORD";
+    termsAccepted?: boolean;
   }) => {
     const res = await api.register(payload);
     localStorage.setItem("roamhome_token", res.accessToken);

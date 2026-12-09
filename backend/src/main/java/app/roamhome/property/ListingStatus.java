@@ -5,5 +5,6 @@ public enum ListingStatus {
     PENDING_APPROVAL,
     ACTIVE,
     PAUSED,
-    ARCHIVED
+    ARCHIVED,
+    SUSPENDED
 }

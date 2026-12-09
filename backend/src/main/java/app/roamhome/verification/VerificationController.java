@@ -5,6 +5,7 @@ import app.roamhome.common.DomainException;
 import app.roamhome.identity.UserAccount;
 import app.roamhome.identity.UserAccountRepository;
 import app.roamhome.identity.UserRole;
+import app.roamhome.notification.NotificationService;
 import app.roamhome.security.AuthenticatedUser;
 import app.roamhome.storage.EvidenceCategory;
 import app.roamhome.storage.EvidenceDocument;
@@ -47,6 +48,7 @@ public class VerificationController {
     private final LandlordProfileRepository landlordProfileRepo;
     private final UserAccountRepository userRepo;
     private final AuditService auditService;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
 
     public VerificationController(ContactOtpService otpService,
@@ -57,6 +59,7 @@ public class VerificationController {
                                   LandlordProfileRepository landlordProfileRepo,
                                   UserAccountRepository userRepo,
                                   AuditService auditService,
+                                  NotificationService notificationService,
                                   ObjectMapper objectMapper) {
         this.otpService = otpService;
         this.evidenceService = evidenceService;
@@ -66,6 +69,7 @@ public class VerificationController {
         this.landlordProfileRepo = landlordProfileRepo;
         this.userRepo = userRepo;
         this.auditService = auditService;
+        this.notificationService = notificationService;
         this.objectMapper = objectMapper;
     }
 
@@ -132,6 +136,12 @@ public class VerificationController {
     public Map<String, Object> verifyOtp(@AuthenticationPrincipal AuthenticatedUser user,
                                          @Valid @RequestBody VerifyOtpRequest req) {
         otpService.verifyOtp(user, req.channel(), req.code());
+        notificationService.dispatch(
+                user.id(),
+                "CONTACT_VERIFIED",
+                req.channel().toUpperCase() + " contact verified",
+                "Your " + req.channel().toLowerCase() + " contact has been verified on RoamHome."
+        );
         return Map.of("verified", true, "channel", req.channel().toUpperCase());
     }
 
@@ -304,6 +314,13 @@ public class VerificationController {
         auditService.record(reviewer.id(), reviewer.email(), reviewer.roles().toString(),
                 "VERIFICATION_CASE_" + newStatus, "VerificationCase", vc.getId().toString(),
                 "{\"caseType\":\"" + vc.getCaseType() + "\",\"applicantId\":\"" + vc.getUserId() + "\"}");
+
+        notificationService.dispatch(
+                vc.getUserId(),
+                "VERIFICATION_STATUS_" + newStatus,
+                "Verification update (" + vc.getCaseType().replace('_', ' ') + "): " + newStatus,
+                req.reviewerNote()
+        );
 
         return toCaseDto(vc);
     }

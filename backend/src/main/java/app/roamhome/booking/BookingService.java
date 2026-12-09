@@ -1,13 +1,18 @@
 package app.roamhome.booking;
 
+import app.roamhome.agreement.AgreementService;
 import app.roamhome.common.AuditService;
 import app.roamhome.common.DomainException;
 import app.roamhome.common.RoamHomeProperties;
 import app.roamhome.identity.UserRole;
+import app.roamhome.notification.NotificationService;
+import app.roamhome.operations.WaitlistEntry;
+import app.roamhome.operations.WaitlistEntryRepository;
 import app.roamhome.pricing.PriceBreakdown;
 import app.roamhome.pricing.PricingEngineService;
 import app.roamhome.property.ListingStatus;
 import app.roamhome.property.Property;
+import app.roamhome.property.PropertyAvailabilityBlockRepository;
 import app.roamhome.property.PropertyRepository;
 import app.roamhome.security.AuthenticatedUser;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,22 +39,34 @@ public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final PropertyRepository propertyRepository;
+    private final PropertyAvailabilityBlockRepository blockRepository;
+    private final AgreementService agreementService;
     private final PricingEngineService pricingEngine;
     private final RoamHomeProperties properties;
     private final AuditService auditService;
+    private final NotificationService notificationService;
+    private final WaitlistEntryRepository waitlistRepository;
     private final ObjectMapper objectMapper;
 
     public BookingService(BookingRepository bookingRepository,
                           PropertyRepository propertyRepository,
+                          PropertyAvailabilityBlockRepository blockRepository,
+                          AgreementService agreementService,
                           PricingEngineService pricingEngine,
                           RoamHomeProperties properties,
                           AuditService auditService,
+                          NotificationService notificationService,
+                          WaitlistEntryRepository waitlistRepository,
                           ObjectMapper objectMapper) {
         this.bookingRepository = bookingRepository;
         this.propertyRepository = propertyRepository;
+        this.blockRepository = blockRepository;
+        this.agreementService = agreementService;
         this.pricingEngine = pricingEngine;
         this.properties = properties;
         this.auditService = auditService;
+        this.notificationService = notificationService;
+        this.waitlistRepository = waitlistRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -79,6 +96,10 @@ public class BookingService {
         if (bookingRepository.existsOverlappingBooking(propertyId, checkIn, checkOut, BLOCKING_STATUSES, null)) {
             throw new DomainException(HttpStatus.CONFLICT, "DATES_UNAVAILABLE",
                     "The selected dates overlap with an existing confirmed stay or active payment hold.");
+        }
+        if (blockRepository.existsOverlappingBlock(propertyId, checkIn, checkOut)) {
+            throw new DomainException(HttpStatus.CONFLICT, "DATES_BLOCKED",
+                    "The selected dates overlap with dates blocked by the landlord.");
         }
 
         BookingStatus initialStatus = property.isInstantBookEnabled()
@@ -117,6 +138,14 @@ public class BookingService {
                 "{\"propertyId\":\"" + propertyId + "\",\"stayDays\":" + quote.stayDays()
                         + ",\"totalDueCents\":" + quote.totalDueCents() + "}");
 
+        notificationService.dispatch(
+                property.getLandlordId(),
+                "BOOKING_REQUESTED",
+                "New " + quote.stayDays() + "-day stay request for " + property.getTitle(),
+                tenant.fullName() + " requested " + checkIn + " to " + checkOut
+                        + " (" + quote.stayDays() + " days)."
+        );
+
         return booking;
     }
 
@@ -125,6 +154,16 @@ public class BookingService {
                                     UUID bookingId,
                                     String decision,
                                     String note) {
+        return landlordDecision(actor, bookingId, decision, note, null, null);
+    }
+
+    @Transactional
+    public Booking landlordDecision(AuthenticatedUser actor,
+                                    UUID bookingId,
+                                    String decision,
+                                    String note,
+                                    LocalDate proposedCheckIn,
+                                    LocalDate proposedCheckOut) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND",
                         "Booking not found."));
@@ -156,14 +195,29 @@ public class BookingService {
             }
             case "DECLINE" -> booking.transitionTo(BookingStatus.DECLINED, note, null);
             case "REQUEST_INFO" -> booking.transitionTo(BookingStatus.MORE_INFO_REQUESTED, note, null);
+            case "PROPOSE_ALTERNATIVE_DATES" -> {
+                pricingEngine.validateDates(property, proposedCheckIn, proposedCheckOut);
+                String proposalNote = (note != null && !note.isBlank() ? note + " " : "")
+                        + "(Proposed dates: " + proposedCheckIn + " to " + proposedCheckOut + ")";
+                booking.proposeAlternativeDates(proposedCheckIn, proposedCheckOut, proposalNote);
+            }
             default -> throw new DomainException(HttpStatus.BAD_REQUEST, "INVALID_DECISION",
-                    "Decision must be ACCEPT, DECLINE, or REQUEST_INFO.");
+                    "Decision must be ACCEPT, DECLINE, REQUEST_INFO, or PROPOSE_ALTERNATIVE_DATES.");
         }
 
         bookingRepository.save(booking);
         auditService.record(actor.id(), actor.email(), actor.roles().toString(),
                 "BOOKING_DECISION_" + decision.toUpperCase(), "Booking", booking.getId().toString(),
                 "{\"newStatus\":\"" + booking.getStatus().name() + "\"}");
+
+        notificationService.dispatch(
+                booking.getTenantId(),
+                "BOOKING_DECISION_" + decision.toUpperCase(),
+                "Booking update for " + property.getTitle() + ": " + booking.getStatus().name().replace('_', ' '),
+                note != null && !note.isBlank()
+                        ? note
+                        : "Landlord updated your stay request (" + booking.getCheckInDate() + " to " + booking.getCheckOutDate() + ")."
+        );
         return booking;
     }
 
@@ -196,10 +250,88 @@ public class BookingService {
         booking.transitionTo(BookingStatus.CONFIRMED, null, null);
         bookingRepository.save(booking);
 
+        propertyRepository.findById(booking.getPropertyId())
+                .ifPresent(prop -> {
+                    agreementService.issueAgreement(booking, prop, "INITIAL");
+                    notificationService.dispatch(
+                            prop.getLandlordId(),
+                            "BOOKING_CONFIRMED",
+                            "Booking confirmed for " + prop.getTitle(),
+                            "Payment received for " + booking.getCheckInDate() + " to " + booking.getCheckOutDate()
+                                    + " (" + booking.getStayDays() + " days)."
+                    );
+                });
+
+        notificationService.dispatch(
+                booking.getTenantId(),
+                "BOOKING_CONFIRMED",
+                "Your RoamHome stay is confirmed",
+                "Booking " + booking.getId().toString().substring(0, 8) + " (" + booking.getCheckInDate()
+                        + " to " + booking.getCheckOutDate() + ") is confirmed and your digital agreement is ready."
+        );
+
         auditService.record(actor.id(), actor.email(), actor.roles().toString(),
                 "BOOKING_CONFIRMED", "Booking", booking.getId().toString(),
                 "{\"totalDueCents\":" + booking.getTotalDueCents() + "}");
         return booking;
+    }
+
+    @Transactional
+    public Booking confirmCheckIn(AuthenticatedUser actor, UUID bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking not found."));
+        verifyParticipant(actor, booking);
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new DomainException(HttpStatus.CONFLICT, "INVALID_BOOKING_STATE",
+                    "Booking must be CONFIRMED before check-in.");
+        }
+        booking.transitionTo(BookingStatus.CHECKED_IN, null, null);
+        bookingRepository.save(booking);
+        auditService.record(actor.id(), actor.email(), actor.roles().toString(),
+                "BOOKING_CHECKED_IN", "Booking", booking.getId().toString(), "{}");
+        return booking;
+    }
+
+    @Transactional
+    public Booking confirmCheckOut(AuthenticatedUser actor, UUID bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking not found."));
+        verifyParticipant(actor, booking);
+        if (booking.getStatus() != BookingStatus.CHECKED_IN) {
+            throw new DomainException(HttpStatus.CONFLICT, "INVALID_BOOKING_STATE",
+                    "Booking must be CHECKED_IN before completing check-out.");
+        }
+        booking.transitionTo(BookingStatus.COMPLETED, null, null);
+        bookingRepository.save(booking);
+        auditService.record(actor.id(), actor.email(), actor.roles().toString(),
+                "BOOKING_COMPLETED", "Booking", booking.getId().toString(), "{}");
+
+        propertyRepository.findById(booking.getPropertyId()).ifPresent(prop -> {
+            notificationService.dispatch(
+                    booking.getTenantId(),
+                    "REVIEW_INVITATION",
+                    "Share a verified review for " + prop.getTitle(),
+                    "Your " + booking.getStayDays() + "-day stay is complete! Leave a verified review in your Stay Workspace."
+            );
+            notificationService.dispatch(
+                    prop.getLandlordId(),
+                    "REVIEW_INVITATION",
+                    "Leave a verified tenant review for " + prop.getTitle(),
+                    "Checkout is complete. Share a verified landlord review to build two-sided trust."
+            );
+        });
+        return booking;
+    }
+
+    private void verifyParticipant(AuthenticatedUser actor, Booking booking) {
+        Property prop = propertyRepository.findById(booking.getPropertyId())
+                .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "PROPERTY_NOT_FOUND", "Property not found."));
+        boolean ok = actor.hasRole(UserRole.ADMIN)
+                || booking.getTenantId().equals(actor.id())
+                || prop.getLandlordId().equals(actor.id());
+        if (!ok) {
+            throw new DomainException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Not authorised for this booking.");
+        }
     }
 
     @Transactional
@@ -219,6 +351,28 @@ public class BookingService {
         auditService.record(actor.id(), actor.email(), actor.roles().toString(),
                 "BOOKING_CANCELLED", "Booking", booking.getId().toString(),
                 "{\"reason\":\"" + (reason != null ? reason.replace("\"", "'") : "") + "\"}");
+
+        // Notify active priority waitlist members that dates opened up (PRD Section 8 & 13)
+        propertyRepository.findById(booking.getPropertyId()).ifPresent(prop -> {
+            List<WaitlistEntry> waiting = waitlistRepository
+                    .findByPropertyIdAndStatusOrderByCreatedAtAsc(prop.getId(), "ACTIVE");
+            for (WaitlistEntry entry : waiting) {
+                notificationService.dispatch(
+                        entry.getUserId(),
+                        "WAITLIST_AVAILABILITY_MATCH",
+                        "Dates opened up at " + prop.getTitle(),
+                        "A booking for " + booking.getCheckInDate() + " to " + booking.getCheckOutDate()
+                                + " was cancelled. Submit a 14+ day request if these dates suit you (waitlist does not reserve dates)."
+                );
+            }
+        });
+        return booking;
+    }
+
+    public Booking getForParticipant(AuthenticatedUser actor, UUID bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new DomainException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking not found."));
+        verifyParticipant(actor, booking);
         return booking;
     }
 
