@@ -9,6 +9,8 @@ import { TrustPassportPage } from "./pages/TrustPassportPage";
 import { LandlordDashboardPage } from "./pages/LandlordDashboardPage";
 import { SafetyCentrePage } from "./pages/SafetyCentrePage";
 import { AuthPage } from "./pages/AuthPage";
+import { VerificationCenterPage } from "./pages/VerificationCenterPage";
+import { ReviewerPortalPage } from "./pages/ReviewerPortalPage";
 
 export function App() {
   return (
@@ -23,6 +25,8 @@ export function App() {
               <Route path="/home/:id" element={<PropertyDetailPage />} />
               <Route path="/trust-passport" element={<TrustPassportPage />} />
               <Route path="/landlord" element={<LandlordDashboardPage />} />
+              <Route path="/verify" element={<VerificationCenterPage />} />
+              <Route path="/reviewer" element={<ReviewerPortalPage />} />
               <Route path="/safety" element={<SafetyCentrePage />} />
               <Route path="/auth" element={<AuthPage />} />
             </Routes>

@@ -138,6 +138,15 @@ public class PropertyController {
                 .toList();
     }
 
+    @GetMapping("/review-list")
+    @PreAuthorize("hasAnyRole('VERIFICATION_REVIEWER','ADMIN')")
+    public List<PropertySummaryDto> propertiesForReview() {
+        return propertyRepository.findAll()
+                .stream()
+                .map(this::toDto)
+                .toList();
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('LANDLORD','ADMIN')")

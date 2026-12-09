@@ -21,6 +21,8 @@ npm-debug.log*
 *.pem
 *.key
 application-secret.yml
+.roamhome-private-vault/
+backend/.roamhome-private-vault/
 
 # IDEs & OS
 .idea/

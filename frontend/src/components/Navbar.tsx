@@ -9,11 +9,15 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const isLandlord = user?.roles.includes("LANDLORD") || user?.roles.includes("ADMIN");
+  const isReviewer =
+    user?.roles.includes("VERIFICATION_REVIEWER") || user?.roles.includes("ADMIN");
 
   const navItems = [
     { to: "/explore", label: "Explore Homes" },
     { to: "/trust-passport", label: "Trust Passport" },
     { to: "/landlord", label: "For Landlords" },
+    ...(user ? [{ to: "/verify", label: "Verify" }] : []),
+    ...(isReviewer ? [{ to: "/reviewer", label: "Reviewer" }] : []),
     { to: "/safety", label: "Safety Centre" },
   ];
 

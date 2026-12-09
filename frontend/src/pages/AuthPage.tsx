@@ -33,6 +33,11 @@ export function AuthPage() {
 
       if (redirect) {
         navigate(redirect);
+      } else if (
+        profile.roles.includes("VERIFICATION_REVIEWER") ||
+        profile.roles.includes("ADMIN")
+      ) {
+        navigate("/reviewer");
       } else if (profile.roles.includes("LANDLORD")) {
         navigate("/landlord");
       } else {
@@ -193,6 +198,20 @@ export function AuthPage() {
               className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Demo Landlord
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo("reviewer@roamhome.app")}
+              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Demo Reviewer
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo("admin@roamhome.app")}
+              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Demo Admin
             </button>
           </div>
         </div>

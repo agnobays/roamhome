@@ -14,10 +14,67 @@ export interface UserProfile {
   fullName: string;
   phoneNumber?: string;
   roles: UserRole[];
+  emailVerified: boolean;
+  phoneVerified: boolean;
   identityVerified: boolean;
   identityVerifiedAt?: string;
   mfaEnabled: boolean;
   memberSince: string;
+}
+
+export interface EvidenceSummary {
+  id: string;
+  category: string;
+  originalFilename: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface VerificationCaseRecord {
+  id: string;
+  userId: string;
+  applicantName: string;
+  applicantEmail: string;
+  caseType: string;
+  status: string;
+  documentType?: string;
+  providerName?: string;
+  providerReference?: string;
+  livenessStatus?: string;
+  evidenceDocumentIds: string[];
+  submissionNote?: string;
+  reviewerNote?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface VerificationOverview {
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  identityVerified: boolean;
+  mfaEnabled: boolean;
+  landlordProfile?: {
+    entityType?: string;
+    legalEntityName?: string;
+    registrationNumber?: string;
+    authorityStatus?: string;
+    payoutAccountStatus?: string;
+  };
+  cases: VerificationCaseRecord[];
+  evidenceDocuments: EvidenceSummary[];
+  privacyGuarantee: string;
+}
+
+export interface AuditEventRecord {
+  id: string;
+  actorEmail?: string;
+  actorRoles?: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  eventHash: string;
+  createdAt: string;
 }
 
 export interface VerificationBadge {
@@ -257,4 +314,100 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   mySafetyCases: () => request<SafetyCase[]>("/safety/cases/mine"),
+
+  // Milestone 1: Contact OTP, Private Evidence Vault, KYC, Landlord Authority, Reviewer Queue, MFA
+  sendContactOtp: (channel: "EMAIL" | "MOBILE", destination?: string) =>
+    request<{
+      verificationId: string;
+      channel: string;
+      destination: string;
+      expiresAt: string;
+      devOtpPreview?: string;
+    }>("/verification/contact/send-otp", {
+      method: "POST",
+      body: JSON.stringify({ channel, destination }),
+    }),
+  verifyContactOtp: (channel: "EMAIL" | "MOBILE", code: string) =>
+    request<{ verified: boolean; channel: string }>("/verification/contact/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ channel, code }),
+    }),
+  uploadEvidence: async (category: string, file: File): Promise<EvidenceSummary> => {
+    const token = localStorage.getItem("roamhome_token");
+    const form = new FormData();
+    form.append("category", category);
+    form.append("file", file);
+    const res = await fetch(`${API_BASE}/verification/evidence`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, body.message || "File upload failed.", body.code);
+    }
+    return res.json();
+  },
+  fetchEvidenceBlobUrl: async (evidenceId: string): Promise<string> => {
+    const token = localStorage.getItem("roamhome_token");
+    const res = await fetch(`${API_BASE}/verification/evidence/${evidenceId}/download`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, body.message || "Not authorised to view document.", body.code);
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+  submitKyc: (payload: {
+    documentType: string;
+    selfieLivenessCompleted: boolean;
+    evidenceDocumentIds: string[];
+    note?: string;
+  }) =>
+    request<VerificationCaseRecord>("/verification/kyc", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  submitLandlordAuthority: (payload: {
+    entityType: string;
+    legalEntityName?: string;
+    registrationNumber?: string;
+    authorityDocumentType: string;
+    evidenceDocumentIds: string[];
+    note?: string;
+  }) =>
+    request<VerificationCaseRecord>("/verification/landlord-authority", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getMyVerification: () => request<VerificationOverview>("/verification/mine"),
+  getReviewQueue: () => request<VerificationCaseRecord[]>("/verification/review-queue"),
+  decideReviewCase: (
+    caseId: string,
+    decision: "APPROVE" | "REJECT" | "REQUEST_MORE_INFO",
+    reviewerNote: string
+  ) =>
+    request<VerificationCaseRecord>(`/verification/review-queue/${caseId}/decide`, {
+      method: "POST",
+      body: JSON.stringify({ decision, reviewerNote }),
+    }),
+  propertiesForReview: () => request<PropertySummary[]>("/properties/review-list"),
+  verifyPropertyLevel1: (propertyId: string) =>
+    request<PropertySummary>(`/properties/${propertyId}/verify/level1`, { method: "POST" }),
+  verifyPropertyLevel2: (propertyId: string) =>
+    request<PropertySummary>(`/properties/${propertyId}/verify/level2-physical`, {
+      method: "POST",
+    }),
+  enrollMfa: () =>
+    request<{ secret: string; otpAuthUri: string; instructions: string }>("/auth/mfa/enroll", {
+      method: "POST",
+    }),
+  confirmMfa: (code: string) =>
+    request<{ mfaEnabled: boolean }>("/auth/mfa/confirm", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  getAuditEvents: () => request<AuditEventRecord[]>("/admin/audit-events"),
 };

@@ -105,6 +105,16 @@ public class UserAccount {
         this.updatedAt = Instant.now();
     }
 
+    public void setPhoneVerified(boolean phoneVerified) {
+        this.phoneVerified = phoneVerified;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+        this.updatedAt = Instant.now();
+    }
+
     public void setMfaEnabled(boolean mfaEnabled) {
         this.mfaEnabled = mfaEnabled;
         this.updatedAt = Instant.now();
