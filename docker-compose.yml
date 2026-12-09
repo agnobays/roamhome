@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: roamhome-postgres
+    environment:
+      POSTGRES_DB: roamhome
+      POSTGRES_USER: roamhome
+      POSTGRES_PASSWORD: roamhome_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - roamhome_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roamhome -d roamhome"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: roamhome-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: roamhome-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: roamhome_minio
+      MINIO_ROOT_PASSWORD: roamhome_minio_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - roamhome_minio:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: roamhome-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  roamhome_pgdata:
+  roamhome_minio:

@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: roamhome-backend
+  datasource:
+    url: ${ROAMHOME_DB_URL:jdbc:postgresql://localhost:5432/roamhome}
+    username: ${ROAMHOME_DB_USER:roamhome}
+    password: ${ROAMHOME_DB_PASSWORD:roamhome_dev_password}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+roamhome:
+  security:
+    jwt-secret: ${ROAMHOME_JWT_SECRET:roamhome-dev-secret-key-change-me-in-production-min-256-bits-za-2026}
+    jwt-expiration-minutes: 720
+    cors-allowed-origins: ${ROAMHOME_CORS_ORIGINS:http://localhost:5173,http://localhost:3000,https://roamhome.app}
+  booking:
+    minimum-stay-days: 14
+    default-hold-hours: 24
+    default-timezone: Africa/Johannesburg
+  pricing:
+    default-platform-fee-bps: 500 # 5.00% configurable until product-owner approval
+    currency: ZAR
+  compliance:
+    customer-wallet-enabled: false # Regulatory caution: requires SA legal/SARB review
+    deposits-enabled: false        # Regulatory caution: requires approved legal/PSP model
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
